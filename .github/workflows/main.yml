@@ -1,0 +1,31 @@
+name: Crear APK Webcam
+
+on: [workflow_dispatch, push]
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake libffi-dev libssl-dev
+          pip3 install --user --upgrade buildozer cython==0.29.36 virtualenv
+
+      - name: Configurar y Compilar APK
+        run: |
+          export PATH=$PATH:~/.local/bin/
+          yes | buildozer init
+          sed -i 's/requirements = python3,kivy/requirements = python3,kivy,pyjnius,android/' buildozer.spec
+          sed -i 's/#android.permissions = INTERNET/android.permissions = CAMERA,INTERNET,ACCESS_NETWORK_STATE,FLASHLIGHT/' buildozer.spec
+          sed -i 's/title = My Application/title = Webcam Casera/' buildozer.spec
+          yes | buildozer -v android debug
+
+      - name: Guardar APK listo
+        uses: actions/upload-artifact@v4
+        with:
+          name: webcam-casera-apk
+          path: bin/*.apk
